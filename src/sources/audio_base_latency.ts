@@ -21,7 +21,11 @@ export default function getAudioContextBaseLatency(): number {
     return SpecialFingerprint.NotSupported
   }
 
-  const latency = new AudioContext().baseLatency
+  const context = new AudioContext()
+  const latency = context.baseLatency
+  if (typeof context.close === 'function') {
+    context.close().catch(() => undefined)
+  }
 
   if (latency === null || latency === undefined) {
     return SpecialFingerprint.NotSupported
