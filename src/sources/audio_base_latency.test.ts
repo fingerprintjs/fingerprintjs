@@ -53,6 +53,61 @@ describe('Sources', () => {
         window.AudioContext = OriginalAudioContext
       }
     })
+    it('closes the AudioContext after reading baseLatency', () => {
+      const isAllowedPlatform = isAndroid() || isWebKit()
+      if (!isAllowedPlatform || !hasBaseLatencySupport()) {
+        return
+      }
+
+      const OriginalAudioContext = window.AudioContext
+      const close = jasmine.createSpy('close').and.callFake(() => Promise.resolve())
+
+      class MockAudioContext {
+        get baseLatency() {
+          // The value must be read while the context is still open
+          expect(close).not.toHaveBeenCalled()
+          return 0.01
+        }
+        close = close
+      }
+
+      window.AudioContext = MockAudioContext as unknown as typeof window.AudioContext
+
+      try {
+        const result = getAudioBaseLatency()
+        expect(result).toBe(0.01)
+        expect(close).toHaveBeenCalledTimes(1)
+      } finally {
+        window.AudioContext = OriginalAudioContext
+      }
+    })
+
+    it('returns the value even if closing the AudioContext fails', () => {
+      const isAllowedPlatform = isAndroid() || isWebKit()
+      if (!isAllowedPlatform || !hasBaseLatencySupport()) {
+        return
+      }
+
+      const OriginalAudioContext = window.AudioContext
+
+      class MockAudioContext {
+        get baseLatency() {
+          return 0.01
+        }
+        close() {
+          return Promise.reject(new Error('Artificial close error'))
+        }
+      }
+
+      window.AudioContext = MockAudioContext as unknown as typeof window.AudioContext
+
+      try {
+        const result = getAudioBaseLatency()
+        expect(result).toBe(0.01)
+      } finally {
+        window.AudioContext = OriginalAudioContext
+      }
+    })
   })
 })
 

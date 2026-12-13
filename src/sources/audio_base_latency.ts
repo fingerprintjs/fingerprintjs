@@ -1,3 +1,4 @@
+import { isPromise, suppressUnhandledRejectionWarning } from '../utils/async'
 import { isAndroid, isWebKit } from '../utils/browser'
 
 export const enum SpecialFingerprint {
@@ -21,7 +22,9 @@ export default function getAudioContextBaseLatency(): number {
     return SpecialFingerprint.NotSupported
   }
 
-  const latency = new AudioContext().baseLatency
+  const context = new AudioContext()
+  const latency = context.baseLatency
+  closeAudioContext(context)
 
   if (latency === null || latency === undefined) {
     return SpecialFingerprint.NotSupported
@@ -32,4 +35,22 @@ export default function getAudioContextBaseLatency(): number {
   }
 
   return latency
+}
+
+/**
+ * The context is needed only to read `baseLatency`. Left open, it joins the OS audio session: on iOS with CarPlay
+ * connected, this pauses the vehicle's own audio sources (e.g. FM radio) while the page is open.
+ * See https://github.com/fingerprintjs/fingerprintjs/issues/1234
+ */
+function closeAudioContext(context: AudioContext) {
+  // `close` is missing in some old WebKit versions
+  if (typeof context.close !== 'function') {
+    return
+  }
+
+  // Closing is only a cleanup, so a failure to close must not affect the entropy component
+  const result = context.close()
+  if (isPromise(result)) {
+    suppressUnhandledRejectionWarning(result)
+  }
 }
