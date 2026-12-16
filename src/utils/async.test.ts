@@ -166,11 +166,16 @@ describe('Async utilities', () => {
 
     it("doesn't wait for an idle period when the deadline is 0", async () => {
       // Simulates a busy page where the browser never calls the idle callback
-      await withMockProperties(window, { requestIdleCallback: { value: () => 0 } }, async () => {
-        const promise = requestIdleCallbackIfAvailable(0, 0)
-        await wait(50)
-        await expectAsync(promise).already.toBeResolved()
-      })
+      jasmine.clock().install()
+      try {
+        await withMockProperties(window, { requestIdleCallback: { value: () => 0 } }, async () => {
+          const promise = requestIdleCallbackIfAvailable(0, 0)
+          jasmine.clock().tick(0)
+          await expectAsync(promise).already.toBeResolved()
+        })
+      } finally {
+        jasmine.clock().uninstall()
+      }
     })
   })
 })
