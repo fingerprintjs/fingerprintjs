@@ -117,3 +117,10 @@ export function holdLoop(timeMs: number): void {
     // Do nothing
   }
 }
+
+export function replaceBody(newBody: HTMLElement): void {
+  const { body, documentElement } = document
+  if (body !== newBody) {
+    documentElement.replaceChild(newBody, body)
+  }
+}

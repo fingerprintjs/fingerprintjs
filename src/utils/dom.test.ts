@@ -1,4 +1,4 @@
-import { withMockProperties } from '../../tests/utils'
+import { replaceBody, withMockProperties } from '../../tests/utils'
 
 import { addStyleString, isAnyParentCrossOrigin, withIframe } from './dom'
 
@@ -38,6 +38,40 @@ describe('DOM utilities', () => {
       } finally {
         jasmine.clock().uninstall()
       }
+    })
+
+    describe('when the page replaces the body before the iframe loads', () => {
+      // The srcdoc makes the iframe load asynchronously. `withIframe` adds the iframe before it returns a promise.
+      const initialHtml = '<!doctype html><html><head></head><body></body></html>'
+      let originalBody: HTMLElement
+
+      beforeEach(() => {
+        originalBody = document.body
+      })
+
+      afterEach(() => {
+        replaceBody(originalBody)
+      })
+
+      it('rejects', async () => {
+        const action = jasmine.createSpy()
+        const result = withIframe(action, initialHtml)
+        replaceBody(document.createElement('body'))
+        await expectAsync(result).toBeRejectedWithError('The iframe was detached from the document')
+        expect(action).not.toHaveBeenCalled()
+      })
+
+      it('stops polling', async () => {
+        const realSetTimeout = window.setTimeout.bind(window)
+        const setTimeoutSpy = spyOn(window, 'setTimeout').and.callThrough()
+        const result = withIframe(() => 'unreachable', initialHtml)
+        replaceBody(document.createElement('body'))
+        await expectAsync(result).toBeRejected()
+
+        setTimeoutSpy.calls.reset()
+        await new Promise((resolve) => realSetTimeout(resolve, 200))
+        expect(setTimeoutSpy).not.toHaveBeenCalled()
+      })
     })
   })
 })
