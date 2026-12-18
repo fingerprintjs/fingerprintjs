@@ -64,12 +64,10 @@ export async function withIframe<T>(
           return
         }
 
-        // Make sure iframe.contentWindow and iframe.contentWindow.document are both loaded
-        // The contentWindow.document can miss in JSDOM (https://github.com/jsdom/jsdom).
-        if (iframe.contentWindow?.document?.readyState === 'complete') {
-          resolve()
-        } else if (!iframe.isConnected) {
-          // A detached iframe never loads. The loop below reports it.
+        // Wait for the iframe's document to load or the iframe to become detached.
+        // `contentWindow.document` may be missing in JSDOM (https://github.com/jsdom/jsdom).
+        // `=== false` is intentional because `isConnected` may be undefined in older browsers.
+        if (iframe.contentWindow?.document?.readyState === 'complete' || iframe.isConnected === false) {
           resolve()
         } else {
           setTimeout(checkReadyState, 10)
@@ -79,7 +77,7 @@ export async function withIframe<T>(
     })
 
     while (!iframe.contentWindow?.document?.body) {
-      if (!iframe.isConnected) {
+      if (iframe.isConnected === false) {
         throw new Error('The iframe was detached from the document')
       }
       await wait(domPollInterval)
