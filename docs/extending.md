@@ -4,6 +4,10 @@ You can exclude built-in entropy components and add custom entropy components,
 for example, when a component is too unstable for your needs.
 Use the built-in hash function to hash your custom list of components.
 
+Excluding components from the result changes which values you pass to `hashComponents()`.
+By the time `fp.get()` resolves, FingerprintJS has already run the built-in sources.
+Filtering the result does not enable tree shaking of the excluded sources.
+
 An example of component exclusion:
 
 ```js
