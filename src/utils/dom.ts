@@ -5,6 +5,7 @@ import { parseSimpleCssSelector } from './data'
  * Creates and keeps an invisible iframe while the given function runs.
  * The given function is called when the iframe is loaded and has a body.
  * The iframe allows to measure DOM sizes inside itself.
+ * The promise rejects if the page detaches the iframe (e.g. replaces the body) before it loads.
  *
  * Notice: passing an initial HTML code doesn't work in IE.
  *
@@ -67,6 +68,9 @@ export async function withIframe<T>(
         // The contentWindow.document can miss in JSDOM (https://github.com/jsdom/jsdom).
         if (iframe.contentWindow?.document?.readyState === 'complete') {
           resolve()
+        } else if (!iframe.isConnected) {
+          // A detached iframe never loads. The loop below reports it.
+          resolve()
         } else {
           setTimeout(checkReadyState, 10)
         }
@@ -75,6 +79,9 @@ export async function withIframe<T>(
     })
 
     while (!iframe.contentWindow?.document?.body) {
+      if (!iframe.isConnected) {
+        throw new Error('The iframe was detached from the document')
+      }
       await wait(domPollInterval)
     }
 
