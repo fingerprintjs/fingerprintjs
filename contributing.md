@@ -8,6 +8,17 @@ By participating, you are expected to uphold this code.
 
 ## How you can contribute
 
+### Before you submit
+
+- Review your own code, documentation, commit messages, and bug reports before submitting them or asking for a review.
+  If you use AI tools, correct any errors in their output and remove anything irrelevant.
+- Be ready to explain every line of code you change. If you comment on an issue, be ready to discuss it in detail.
+- Don't list AI tools as co-authors.
+
+When you report or fix a bug, explain why it matters.
+Describe which users or projects are affected and how widespread the problem is.
+If the impact is hypothetical, say so. This helps us decide which bugs to fix.
+
 ### Contributions to the playground are not supported
 
 Due to limited team capacity, we cannot accept and process pull requests on the playground, but feel free to report any bugs you found in the playground. 
@@ -37,8 +48,9 @@ Due to limited team capacity, we cannot accept pull requests for issues that wer
 After you clone the repository, check the [Working with code](#working-with-code) section to learn how to run, check, and build the code.
 
 In order for us to review and accept your code contributions, please follow these rules:
+- Start your pull request description with a brief summary of what changed and why. We prefer that you write it yourself.
 - Your code quality should be at least as good as the code you modify.
-- Your code style (syntax, naming, coding patterns, etc) should follow the FingerprintJS style.
+- Follow the style of the existing code and documentation. Keep syntax, naming, and coding patterns consistent.
 - All the new code should be covered with automated tests.
 - All the checks described in the [Working with code](#working-with-code) section must pass successfully.
     You may create a draft pull request in this repository to run the checks automatically by GitHub Actions,
