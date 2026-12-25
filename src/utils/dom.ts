@@ -1,10 +1,14 @@
 import { MaybePromise, wait } from './async'
 import { parseSimpleCssSelector } from './data'
 
+const detachedErrorMessage = 'The iframe was detached from the document'
+
 /**
  * Creates and keeps an invisible iframe while the given function runs.
  * The given function is called when the iframe is loaded and has a body.
  * The iframe allows to measure DOM sizes inside itself.
+ * If the page detaches the iframe (e.g. replaces the body) before it loads, tries once more in the current body.
+ * The promise rejects if the iframe is detached again.
  *
  * Notice: passing an initial HTML code doesn't work in IE.
  *
@@ -15,6 +19,21 @@ export async function withIframe<T>(
   action: (iframe: HTMLIFrameElement, iWindow: typeof window) => MaybePromise<T>,
   initialHtml?: string,
   domPollInterval = 50,
+): Promise<T> {
+  try {
+    return await withIframeAttempt(action, initialHtml, domPollInterval)
+  } catch (error) {
+    if (error instanceof Error && error.message === detachedErrorMessage) {
+      return await withIframeAttempt(action, initialHtml, domPollInterval)
+    }
+    throw error
+  }
+}
+
+async function withIframeAttempt<T>(
+  action: (iframe: HTMLIFrameElement, iWindow: typeof window) => MaybePromise<T>,
+  initialHtml: string | undefined,
+  domPollInterval: number,
 ): Promise<T> {
   const d = document
 
@@ -63,9 +82,9 @@ export async function withIframe<T>(
           return
         }
 
-        // Make sure iframe.contentWindow and iframe.contentWindow.document are both loaded
-        // The contentWindow.document can miss in JSDOM (https://github.com/jsdom/jsdom).
-        if (iframe.contentWindow?.document?.readyState === 'complete') {
+        // Wait for the iframe's document to load or the iframe to become detached.
+        // `contentWindow.document` may be missing in JSDOM (https://github.com/jsdom/jsdom).
+        if (iframe.contentWindow?.document?.readyState === 'complete' || !d.documentElement?.contains(iframe)) {
           resolve()
         } else {
           setTimeout(checkReadyState, 10)
@@ -75,6 +94,9 @@ export async function withIframe<T>(
     })
 
     while (!iframe.contentWindow?.document?.body) {
+      if (!d.documentElement?.contains(iframe)) {
+        throw new Error(detachedErrorMessage)
+      }
       await wait(domPollInterval)
     }
 

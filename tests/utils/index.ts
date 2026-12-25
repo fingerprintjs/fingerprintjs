@@ -117,3 +117,21 @@ export function holdLoop(timeMs: number): void {
     // Do nothing
   }
 }
+
+export function replaceBody(newBody: HTMLElement): void {
+  const { body, documentElement } = document
+  if (body !== newBody) {
+    documentElement.replaceChild(newBody, body)
+  }
+}
+
+/** Replaces the body each time an iframe is added to the page. Returns a function that stops it. */
+export function replaceBodyOnIframeAdd(): () => void {
+  const observer = new MutationObserver((mutations) => {
+    if (mutations.some((mutation) => Array.from(mutation.addedNodes).some((node) => node.nodeName === 'IFRAME'))) {
+      replaceBody(document.createElement('body'))
+    }
+  })
+  observer.observe(document.documentElement, { childList: true, subtree: true })
+  return () => observer.disconnect()
+}
